@@ -1,0 +1,16 @@
+# clasp 個人設定（含 scriptId 與登入憑證，不要提交）
+.clasp.json
+.clasprc.json
+
+# 試算表匯出與可能含個資的檔案
+*.xlsx
+*.xls
+*.csv
+exports/
+
+# 系統與編輯器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/

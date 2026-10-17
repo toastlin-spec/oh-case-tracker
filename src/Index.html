@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>職災案件追蹤與關懷及復工甘特圖</title>
+
+  <!-- 第三方套件（固定版本） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.7.50/daisyui.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3/dist/index.global.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.58.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* ---------- 關懷主題：Amber / Orange + Slate ---------- */
+    [data-theme="light"] {
+      --color-primary: oklch(76.9% 0.188 70.08);          /* amber-500 */
+      --color-primary-content: oklch(27.9% 0.077 45.635); /* amber-950 */
+      --color-secondary: oklch(70.5% 0.213 47.604);       /* orange-500 */
+      --color-secondary-content: oklch(98% 0.016 73.684);
+      --color-neutral: oklch(27.9% 0.041 260.031);        /* slate-800 */
+      --color-neutral-content: oklch(98.4% 0.003 247.858);
+      --color-base-100: oklch(100% 0 0);
+      --color-base-200: oklch(98.4% 0.003 247.858);       /* slate-50 */
+      --color-base-300: oklch(92.9% 0.013 255.508);       /* slate-200 */
+      --color-base-content: oklch(37.2% 0.044 257.287);   /* slate-700 */
+    }
+    html, body { font-family: "Noto Sans TC", system-ui, -apple-system, "Microsoft JhengHei", sans-serif; }
+    body { background: #f8fafc; }
+    [data-lucide] { width: 1em; height: 1em; }
+
+    /* ---------- Frappe Gantt 外觀 ---------- */
+    #gantt .gantt-container { border-radius: 0 0 1rem 1rem; max-height: 68vh; }
+    #gantt .gantt .grid-header { fill: #fffbeb; stroke: #f1f5f9; }
+    #gantt .gantt .grid-row { fill: #ffffff; }
+    #gantt .gantt .grid-row:nth-child(even) { fill: #f8fafc; }
+    #gantt .gantt .row-line, #gantt .gantt .tick { stroke: #eef2f6; }
+    #gantt .gantt .tick.thick { stroke: #e2e8f0; }
+    #gantt .gantt .today-highlight { fill: #fff7ed; opacity: 1; }
+    #gantt .gantt .lower-text, #gantt .gantt .upper-text { fill: #475569; font-size: 12px; }
+    #gantt .gantt .upper-text { fill: #0f172a; font-weight: 600; }
+    #gantt .gantt .bar-label { fill: #0f172a; font-size: 12px; font-weight: 500; }
+    #gantt .gantt .bar-label.big { fill: #334155; }
+    #gantt .gantt .arrow { stroke: #94a3b8; stroke-width: 1.2; }
+    #gantt .gantt .bar { stroke-width: 0; }
+
+    /* 階段類別配色：底色 / 進度色 */
+    #gantt .gantt .bar-wrapper.cat-report .bar      { fill: #e2e8f0; } #gantt .gantt .bar-wrapper.cat-report .bar-progress      { fill: #64748b; }
+    #gantt .gantt .bar-wrapper.cat-investigate .bar { fill: #e0e7ff; } #gantt .gantt .bar-wrapper.cat-investigate .bar-progress { fill: #6366f1; }
+    #gantt .gantt .bar-wrapper.cat-medical .bar     { fill: #ffe4e6; } #gantt .gantt .bar-wrapper.cat-medical .bar-progress     { fill: #f43f5e; }
+    #gantt .gantt .bar-wrapper.cat-care .bar        { fill: #fef3c7; } #gantt .gantt .bar-wrapper.cat-care .bar-progress        { fill: #f59e0b; }
+    #gantt .gantt .bar-wrapper.cat-return .bar      { fill: #d1fae5; } #gantt .gantt .bar-wrapper.cat-return .bar-progress      { fill: #10b981; }
+    #gantt .gantt .bar-wrapper.cat-improve .bar     { fill: #cffafe; } #gantt .gantt .bar-wrapper.cat-improve .bar-progress     { fill: #06b6d4; }
+    #gantt .gantt .bar-wrapper.cat-review .bar      { fill: #ede9fe; } #gantt .gantt .bar-wrapper.cat-review .bar-progress      { fill: #8b5cf6; }
+    #gantt .gantt .bar-wrapper:hover .bar, #gantt .gantt .bar-wrapper.active .bar { filter: brightness(0.96); }
+
+    #gantt .gantt .bar-wrapper.is-overdue .bar { stroke: #dc2626; stroke-width: 2; }
+    #gantt .gantt .bar-wrapper.is-done { opacity: .6; }
+    #gantt .gantt .bar-wrapper.is-closed { opacity: .45; }
+    #gantt .gantt .bar-wrapper.is-readonly { cursor: pointer; }
+    #gantt .gantt .bar-wrapper.is-readonly .handle { display: none; }
+    #gantt .gantt .today-line { fill: #ea580c; }
+    #gantt .gantt .today-label { fill: #ea580c; font-size: 11px; font-weight: 700; }
+
+    /* 懸浮提示 */
+    #gantt .gantt-container .popup-wrapper {
+      background: #fff; color: #334155; border: 1px solid #e2e8f0; border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .14); pointer-events: none; z-index: 5; min-width: 270px;
+    }
+    #gantt .gantt-container .popup-wrapper .pointer { display: none; }
+
+    .legend-dot { width: .7rem; height: .7rem; border-radius: 9999px; display: inline-block; }
+    .avatar-c { display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; color: #fff; font-weight: 700; flex-shrink: 0; }
+  </style>
+</head>
+
+<body class="min-h-screen text-slate-700">
+  <!-- ======================= 頂部導覽 ======================= -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-3 mr-auto min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xl shadow-sm">
+          <i data-lucide="heart-handshake"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">職災案件追蹤與關懷及復工甘特圖</h1>
+          <p class="text-xs text-slate-500 truncate">職業護理師・職業安全衛生管理員・主管 協同追蹤</p>
+        </div>
+      </div>
+
+      <label id="deidWrap" class="flex items-center gap-2 text-sm cursor-pointer select-none" title="以「王○明」方式顯示姓名，並隱藏員工編號">
+        <i data-lucide="eye-off" class="text-slate-500"></i>
+        <span>去識別化</span>
+        <input id="deidToggle" type="checkbox" class="toggle toggle-sm toggle-primary" checked>
+      </label>
+
+      <button id="btnCreate" class="btn btn-sm btn-primary hidden"><i data-lucide="plus"></i>新增案件</button>
+      <button id="btnRefresh" class="btn btn-sm btn-ghost" title="重新整理"><i data-lucide="refresh-cw"></i></button>
+
+      <div id="userChip" class="flex items-center gap-2 pl-3 border-l border-slate-200"></div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-4 py-4 space-y-4">
+    <!-- ======================= 摘要卡 ======================= -->
+    <section id="summary" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></section>
+
+    <!-- ======================= 篩選列 ======================= -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-wrap items-end gap-3">
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-slate-500">部門/站點</span>
+        <select id="fDept" class="select select-sm w-44"></select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-slate-500">案件狀態</span>
+        <select id="fStatus" class="select select-sm w-36"></select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-slate-500">負責人</span>
+        <select id="fOwner" class="select select-sm w-44"></select>
+      </div>
+      <label class="flex items-center gap-2 h-8 text-sm cursor-pointer select-none">
+        <input id="fOverdue" type="checkbox" class="checkbox checkbox-sm checkbox-error">
+        <span>僅顯示逾期</span>
+      </label>
+      <button id="btnClear" class="btn btn-sm btn-ghost text-slate-500"><i data-lucide="filter-x"></i>清除篩選</button>
+
+      <div class="ml-auto join" role="group" aria-label="時間刻度">
+        <button class="join-item btn btn-sm" data-view="Day">日</button>
+        <button class="join-item btn btn-sm" data-view="Week">週</button>
+        <button class="join-item btn btn-sm" data-view="Month">月</button>
+      </div>
+    </section>
+
+    <!-- ======================= 甘特圖 ======================= -->
+    <section class="bg-white rounded-2xl border border-slate-200">
+      <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div class="flex items-center gap-2 font-semibold text-slate-900">
+          <i data-lucide="gantt-chart" class="text-amber-500"></i>
+          <span id="ganttTitle">案件階段時程</span>
+        </div>
+        <div id="legend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"></div>
+        <div class="ml-auto text-xs text-slate-400" id="ganttMeta"></div>
+      </div>
+      <div id="ganttHint" class="px-4 pt-3 text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+        <span class="inline-flex items-center gap-1"><i data-lucide="mouse-pointer-click"></i>點擊任務條開啟編輯面板</span>
+        <span class="inline-flex items-center gap-1"><i data-lucide="move-horizontal"></i>拖曳任務條或兩端調整日期，拖曳底部三角調整完成率</span>
+        <span class="inline-flex items-center gap-1 text-red-600"><i data-lucide="square"></i>紅框＝逾期</span>
+        <span class="inline-flex items-center gap-1 text-orange-600"><i data-lucide="minus"></i>橘線＝今日</span>
+      </div>
+      <div id="gantt" class="p-2 min-h-[240px]"></div>
+      <div id="ganttEmpty" class="hidden py-16 text-center text-slate-400">
+        <div class="text-4xl mb-2 flex justify-center"><i data-lucide="calendar-x-2"></i></div>
+        <p>目前篩選條件下沒有可顯示的階段</p>
+      </div>
+    </section>
+
+    <p class="text-center text-xs text-slate-400 pb-6" id="footer"></p>
+  </main>
+
+  <!-- ======================= 右側 Drawer ======================= -->
+  <div id="drawerOverlay" class="fixed inset-0 bg-slate-900/30 z-40 hidden"></div>
+  <aside id="drawer" class="fixed top-0 right-0 h-full w-full sm:w-[500px] bg-white shadow-2xl z-50 translate-x-full transition-transform duration-300 flex flex-col" aria-hidden="true">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-start gap-3">
+      <div class="min-w-0 flex-1" id="drawerHead"></div>
+      <button id="btnCloseDrawer" class="btn btn-sm btn-ghost btn-square" title="關閉"><i data-lucide="x"></i></button>
+    </div>
+    <div id="drawerBody" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+  </aside>
+
+  <!-- ======================= 新增案件 ======================= -->
+  <dialog id="createModal" class="modal">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="file-plus-2" class="text-amber-500"></i>新增職災案件</h3>
+      <p class="text-xs text-slate-500 mt-1">建立後會依預設範本自動產生 9 個處理階段，日期以事故日期推算，可再於甘特圖調整。</p>
+      <form id="createForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">罹災者姓名 *</span><input name="name" class="input input-sm w-full" required maxlength="30"></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">員工編號</span><input name="empNo" class="input input-sm w-full" maxlength="20"></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">部門/站點 *</span><input name="dept" list="deptList" class="input input-sm w-full" required maxlength="40"><datalist id="deptList"></datalist></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">事故日期 *</span><input name="accidentDate" type="date" class="input input-sm w-full" required></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">災害類型</span><input name="injuryType" list="typeList" class="input input-sm w-full" maxlength="20"><datalist id="typeList"></datalist></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">是否須 8 小時內通報</span>
+          <select name="report8h" class="select select-sm w-full"><option value="否">否</option><option value="是">是（死亡、3 人以上罹災或須住院）</option></select></label>
+        <label class="flex flex-col gap-1 health-only"><span class="text-xs text-slate-500">傷害部位（健康資訊）</span><input name="injuryPart" class="input input-sm w-full" maxlength="30"></label>
+        <label class="flex flex-col gap-1 health-only"><span class="text-xs text-slate-500">嚴重程度（健康資訊）</span>
+          <select name="severity" class="select select-sm w-full"><option value=""></option><option>輕度</option><option>中度</option><option>重度</option></select></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">負責護理師</span><select name="nurseEmail" class="select select-sm w-full"></select></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">負責職安管理員</span><select name="oshEmail" class="select select-sm w-full"></select></label>
+      </form>
+      <div class="modal-action">
+        <button class="btn btn-sm btn-ghost" id="btnCancelCreate">取消</button>
+        <button class="btn btn-sm btn-primary" id="btnSubmitCreate"><i data-lucide="check"></i>建立案件</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>關閉</button></form>
+  </dialog>
+
+  <!-- ======================= Toast / Loading ======================= -->
+  <div id="toasts" class="toast toast-end toast-bottom z-[70]"></div>
+  <div id="loading" class="fixed inset-0 z-[80] bg-white/70 flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3 text-slate-500">
+      <span class="loading loading-spinner loading-lg text-amber-500"></span>
+      <span class="text-sm">資料載入中…</span>
+    </div>
+  </div>
+
+<script>
+/* ============================================================================
+ *  前端程式
+ * ========================================================================== */
+const BOOT = <?!= bootJson ?>;
+
+const CATEGORY_STYLE = {
+  '通報': { cls: 'cat-report',      color: '#64748b' },
+  '調查': { cls: 'cat-investigate', color: '#6366f1' },
+  '醫療': { cls: 'cat-medical',     color: '#f43f5e' },
+  '關懷': { cls: 'cat-care',        color: '#f59e0b' },
+  '復工': { cls: 'cat-return',      color: '#10b981' },
+  '改善': { cls: 'cat-improve',     color: '#06b6d4' },
+  '審核': { cls: 'cat-review',      color: '#8b5cf6' },
+};
+const CARD_DEFS = {
+  activeCases:     { label: '進行中案件',   icon: 'folder-open',    unit: '件', tone: 'text-amber-600',  bg: 'bg-amber-50' },
+  overduePhases:   { label: '逾期階段',     icon: 'alarm-clock',    unit: '項', tone: 'text-red-600',    bg: 'bg-red-50' },
+  dueThisWeek:     { label: '本週到期階段', icon: 'calendar-clock', unit: '項', tone: 'text-orange-600', bg: 'bg-orange-50' },
+  avgReturnDays:   { label: '平均復工天數', icon: 'timer',          unit: '天', tone: 'text-emerald-600', bg: 'bg-emerald-50', hint: '事故日至復工日' },
+  closedThisMonth: { label: '本月結案',     icon: 'circle-check',   unit: '件', tone: 'text-violet-600', bg: 'bg-violet-50' },
+};
+const CARDS_BY_ROLE = {
+  '職業護理師': ['activeCases', 'overduePhases', 'dueThisWeek', 'avgReturnDays'],
+  '職業安全衛生管理員': ['activeCases', 'overduePhases', 'dueThisWeek', 'closedThisMonth'],
+  '主管': ['activeCases', 'overduePhases', 'dueThisWeek', 'avgReturnDays', 'closedThisMonth'],
+};
+const AVATAR_COLORS = ['#f59e0b', '#f97316', '#10b981', '#06b6d4', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'];
+const VIEW_KEY = 'ohGantt.viewMode';
+
+const state = {
+  user: null,
+  data: null,
+  viewMode: storageGet(VIEW_KEY) || 'Week',
+  filters: { dept: BOOT.dept || '', status: BOOT.status || '', owner: '', overdueOnly: false },
+  deid: true,
+  gantt: null,
+  firstRender: true,
+  scrollLeft: null,
+  lastDragAt: 0,
+  pending: [],
+  flushTimer: null,
+  drawer: { open: false, caseId: null, phaseId: null, detail: null },
+};
+
+/* ---------------- 共用工具 ---------------- */
+function run(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(err => reject(err instanceof Error ? err : new Error(String((err && err.message) || err))))[fn](...args);
+  });
+}
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function icons() { try { lucide.createIcons(); } catch (e) { /* 圖示載入失敗不影響功能 */ } }
+function pad(n) { return String(n).padStart(2, '0'); }
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+/** 四捨五入到最近的日界（月檢視拖曳時日期不會剛好落在 00:00） */
+function roundToDay(d) { const x = new Date(d.getTime() + 12 * 3600 * 1000); return new Date(x.getFullYear(), x.getMonth(), x.getDate()); }
+function todayStr() { return ymd(new Date()); }
+function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 忽略 */ } }
+function avatarColor(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVATAR_COLORS[h % AVATAR_COLORS.length]; }
+function avatar(name, size) {
+  const n = String(name || '?');
+  const px = size || 28;
+  return `<span class="avatar-c" style="width:${px}px;height:${px}px;font-size:${Math.round(px * 0.45)}px;background:${avatarColor(n)}">${esc(Array.from(n)[0] || '?')}</span>`;
+}
+function catBadge(cat) {
+  const c = (CATEGORY_STYLE[cat] || {}).color || '#94a3b8';
+  return `<span class="badge badge-sm border-0 text-white" style="background:${c}">${esc(cat)}</span>`;
+}
+function statusBadge(s) {
+  const map = { '進行中': 'badge-warning', '復工追蹤中': 'badge-success', '暫停': 'badge-ghost', '已結案': 'badge-neutral' };
+  return `<span class="badge badge-sm badge-soft ${map[s] || 'badge-ghost'}">${esc(s || '—')}</span>`;
+}
+function toast(msg, type) {
+  const cls = { success: 'alert-success', error: 'alert-error', info: 'alert-info', warning: 'alert-warning' }[type || 'info'];
+  const el = document.createElement('div');
+  el.className = `alert ${cls} shadow-lg text-sm max-w-sm`;
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), type === 'error' ? 6500 : 3200);
+}
+function setLoading(on) { $('loading').classList.toggle('hidden', !on); }
+
+/* ---------------- 載入資料 ---------------- */
+async function loadData(opts) {
+  opts = opts || {};
+  if (!opts.quiet) setLoading(true);
+  if (state.gantt && state.gantt.$container) state.scrollLeft = state.gantt.$container.scrollLeft;
+  try {
+    const data = await run('getCases', Object.assign({}, state.filters, { deid: state.deid }));
+    state.data = data;
+    state.user = data.user;
+    state.deid = data.deid;
+    renderUser();
+    renderSummary();
+    renderFilters();
+    renderGantt();
+    syncUrl();
+    $('footer').textContent = `資料更新時間：${data.generatedAt}（台北時間）`;
+  } catch (err) {
+    toast('載入失敗：' + err.message, 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function syncUrl() {
+  try {
+    const q = {};
+    if (state.filters.dept) q.dept = state.filters.dept;
+    if (state.filters.status) q.status = state.filters.status;
+    google.script.history.replace(null, q);
+  } catch (e) { /* 預覽環境不支援時忽略 */ }
+}
+
+/* ---------------- 畫面：使用者、摘要、篩選 ---------------- */
+function renderUser() {
+  const u = state.user;
+  $('userChip').innerHTML = `${avatar(u.name, 32)}<div class="leading-tight hidden sm:block">
+    <div class="text-sm font-semibold text-slate-800">${esc(u.name)}</div>
+    <div class="text-xs text-slate-500">${esc(u.role)}</div></div>`;
+  $('btnCreate').classList.toggle('hidden', !u.canCreate);
+  const t = $('deidToggle');
+  t.checked = state.deid;
+  t.disabled = u.deidForced;
+  $('deidWrap').title = u.deidForced ? '主管檢視一律去識別化' : '以「王○明」方式顯示姓名，並隱藏員工編號';
+}
+
+function renderSummary() {
+  const s = state.data.summary;
+  const keys = CARDS_BY_ROLE[state.user.role] || Object.keys(CARD_DEFS);
+  $('summary').className = `grid grid-cols-2 ${keys.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`;
+  $('summary').innerHTML = keys.map(k => {
+    const d = CARD_DEFS[k];
+    let v = s[k];
+    if (v === null || v === undefined) v = '—';
+    const sub = k === 'avgReturnDays'
+      ? `${d.hint}${s.avgReturnSample ? `・${s.avgReturnSample} 件` : ''}`
+      : (k === 'overduePhases' && s.overduePhases ? '點此僅顯示逾期' : '');
+    const clickable = k === 'overduePhases' ? 'cursor-pointer hover:border-red-300' : '';
+    return `<div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 ${clickable}" data-card="${k}">
+      <div class="w-11 h-11 rounded-xl ${d.bg} ${d.tone} flex items-center justify-center text-xl"><i data-lucide="${d.icon}"></i></div>
+      <div class="min-w-0">
+        <div class="text-xs text-slate-500">${d.label}</div>
+        <div class="text-2xl font-bold ${k === 'overduePhases' && s.overduePhases ? 'text-red-600' : 'text-slate-900'}">${esc(v)}<span class="text-sm font-medium text-slate-400 ml-1">${v === '—' ? '' : d.unit}</span></div>
+        <div class="text-[11px] text-slate-400 truncate">${esc(sub)}</div>
+      </div></div>`;
+  }).join('');
+  icons();
+}
+
+function fillSelect(el, items, value, allLabel) {
+  el.innerHTML = `<option value="">${allLabel}</option>` +
+    items.map(it => `<option value="${esc(it.value)}"${it.value === value ? ' selected' : ''}>${esc(it.label)}</option>`).join('');
+  if (value && !items.some(it => it.value === value)) el.insertAdjacentHTML('beforeend', `<option value="${esc(value)}" selected>${esc(value)}</option>`);
+}
+
+function renderFilters() {
+  const o = state.data.options;
+  fillSelect($('fDept'), o.depts.map(d => ({ value: d, label: d })), state.filters.dept, '全部部門/站點');
+  fillSelect($('fStatus'), o.statuses.map(s => ({ value: s, label: s })), state.filters.status, '全部狀態');
+  fillSelect($('fOwner'), o.owners.map(u => ({ value: u.email, label: `${u.name}（${u.role}）` })), state.filters.owner, '全部負責人');
+  $('fOverdue').checked = !!state.filters.overdueOnly;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('btn-primary', b.dataset.view === state.viewMode));
+  $('legend').innerHTML = o.categories.map(c =>
+    `<span class="inline-flex items-center gap-1"><span class="legend-dot" style="background:${(CATEGORY_STYLE[c] || {}).color}"></span>${esc(c)}</span>`).join('');
+}
+
+/* ---------------- 甘特圖 ---------------- */
+function cloneTasks(tasks) {
+  return tasks.map(t => Object.assign({}, t, { dependencies: (t.dependencies || []).slice(), meta: t.meta }));
+}
+
+function renderGantt() {
+  const data = state.data;
+  const wrap = $('gantt');
+  wrap.innerHTML = '';
+  state.gantt = null;
+  $('ganttMeta').textContent = `${data.caseCount} 件案件・${data.tasks.length} 個階段` +
+    (data.unscheduled ? `・${data.unscheduled} 個階段未排定日期` : '');
+  const empty = !data.tasks.length;
+  $('ganttEmpty').classList.toggle('hidden', !empty);
+  wrap.classList.toggle('hidden', empty);
+  if (empty) return; // Frappe Gantt 0.6.1 不接受空任務清單
+
+  state.gantt = new Gantt(wrap, cloneTasks(data.tasks), {
+    view_mode: state.viewMode,
+    language: 'zh',
+    date_format: 'YYYY-MM-DD',
+    bar_height: 24,
+    padding: 16,
+    popup_trigger: 'mouseover',
+    custom_popup_html: popupHtml,
+    on_date_change: onDateChange,
+    on_progress_change: onProgressChange,
+    on_view_change: () => requestAnimationFrame(decorateGantt),
+  });
+  // 各階段由不同角色負責，拖曳時不連動後續階段（Frappe Gantt 預設會一併移動），只移動被拖曳的任務條
+  state.gantt.get_all_dependent_tasks = () => [];
+}
+
+/** 加上今日線，並捲動到今日附近（重新整理時保留原捲動位置） */
+function decorateGantt() {
+  const g = state.gantt;
+  if (!g || !g.$svg || !g.gantt_start) return;
+  const svg = g.$svg;
+  svg.querySelectorAll('.today-line, .today-label').forEach(n => n.remove());
+  const now = new Date();
+  const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const x = ((noon - g.gantt_start) / 3600000 / g.options.step) * g.options.column_width;
+  const h = Number(svg.getAttribute('height')) || 0;
+  const ns = 'http://www.w3.org/2000/svg';
+  const line = document.createElementNS(ns, 'rect');
+  line.setAttribute('x', x - 1);
+  line.setAttribute('y', g.options.header_height - 2);
+  line.setAttribute('width', 2);
+  line.setAttribute('height', Math.max(0, h - g.options.header_height + 2));
+  line.setAttribute('class', 'today-line');
+  const label = document.createElementNS(ns, 'text');
+  label.setAttribute('x', x + 4);
+  label.setAttribute('y', g.options.header_height + 10);
+  label.setAttribute('class', 'today-label');
+  label.textContent = '今日';
+  (g.layers && g.layers.grid ? g.layers.grid : svg).appendChild(line);
+  (g.layers && g.layers.grid ? g.layers.grid : svg).appendChild(label);
+
+  const c = g.$container;
+  if (state.firstRender || state.scrollLeft === null) {
+    c.scrollLeft = Math.max(0, x - c.clientWidth * 0.35);
+    state.firstRender = false;
+  } else {
+    c.scrollLeft = state.scrollLeft;
+  }
+}
+
+function popupHtml(task) {
+  const m = task.meta;
+  const overdue = m.overdueDays > 0
+    ? `<span class="badge badge-sm badge-error text-white">逾期 ${m.overdueDays} 天</span>`
+    : (m.done ? '<span class="badge badge-sm badge-success text-white">已完成</span>' : '');
+  return `<div class="p-3 text-left" style="width:280px">
+    <div class="flex items-center gap-2 text-xs text-slate-500"><span class="font-mono">${esc(m.caseId)}</span>${statusBadge(m.caseStatus)}</div>
+    <div class="mt-1 text-sm font-bold text-slate-900">${esc(m.phaseName)}</div>
+    <div class="mt-1 flex items-center gap-2 text-xs">${catBadge(m.category)}<span class="text-slate-600">罹災者：${esc(m.personName)}</span></div>
+    <div class="mt-3 flex items-center gap-2">${avatar(m.ownerName, 30)}
+      <div class="leading-tight"><div class="text-sm font-medium text-slate-800">${esc(m.ownerName)}</div>
+      <div class="text-[11px] text-slate-500">${esc(m.role || '')}</div></div></div>
+    <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+      <div><div class="text-slate-400">計畫開始</div><div class="font-medium">${esc(m.start || '—')}</div></div>
+      <div><div class="text-slate-400">計畫結束</div><div class="font-medium">${esc(m.end || '—')}</div></div>
+    </div>
+    <div class="mt-3 flex items-center gap-2 text-xs"><progress class="progress progress-warning w-full" value="${m.progress}" max="100"></progress>
+      <span class="font-semibold w-10 text-right">${m.progress}%</span></div>
+    <div class="mt-2 flex items-center justify-between">${overdue}<span class="text-[11px] text-slate-400">${m.canEdit ? '點擊可編輯' : '點擊檢視（唯讀）'}</span></div>
+  </div>`;
+}
+
+/* 拖曳日期：Frappe 回傳的結束日為「隔日 00:00 減 1 秒」，統一截為日期後反寫 */
+function onDateChange(task, start, end) {
+  state.lastDragAt = Date.now();
+  const s = roundToDay(start);
+  let e = addDays(roundToDay(new Date(end.getTime() + 1000)), -1);
+  if (e < s) e = s;
+  queueChange({ phaseId: task.id, start: ymd(s), end: ymd(e) });
+}
+function onProgressChange(task, progress) {
+  state.lastDragAt = Date.now();
+  queueChange({ phaseId: task.id, progress: Math.max(0, Math.min(100, Math.round(progress))) });
+}
+
+/* 拖曳與完成率調整的變更先合併，再以一次批次寫入（整批成功或整批失敗） */
+function queueChange(ch) {
+  const ex = state.pending.find(p => p.phaseId === ch.phaseId);
+  if (ex) Object.assign(ex, ch); else state.pending.push(ch);
+  clearTimeout(state.flushTimer);
+  state.flushTimer = setTimeout(flushChanges, 120);
+}
+
+async function flushChanges() {
+  const changes = state.pending.splice(0);
+  if (!changes.length) return;
+  try {
+    const res = await run('updatePhasesBatch', changes);
+    toast(res.message + (res.caseUpdates ? '，並同步更新案件主檔' : ''), 'success');
+    await loadData({ quiet: true });
+    if (state.drawer.open) await refreshDrawer();
+  } catch (err) {
+    toast(err.message, 'error');
+    if (state.gantt) state.scrollLeft = state.gantt.$container.scrollLeft;
+    renderGantt(); // 還原為伺服器上的資料
+  }
+}
+
+/* ---------------- Drawer ---------------- */
+async function openDrawer(phaseId) {
+  const t = state.data.tasks.find(x => x.id === phaseId);
+  if (!t) return;
+  state.drawer = { open: true, caseId: t.meta.caseId, phaseId, detail: null };
+  $('drawer').classList.replace('translate-x-full', 'translate-x-0');
+  $('drawer').setAttribute('aria-hidden', 'false');
+  $('drawerOverlay').classList.remove('hidden');
+  $('drawerHead').innerHTML = `<div class="font-mono text-xs text-slate-500">${esc(t.meta.caseId)}</div><div class="font-bold text-slate-900">載入中…</div>`;
+  $('drawerBody').innerHTML = '<div class="py-16 flex justify-center"><span class="loading loading-spinner text-amber-500"></span></div>';
+  await refreshDrawer();
+}
+
+async function refreshDrawer() {
+  const d = state.drawer;
+  try {
+    d.detail = await run('getCaseDetail', d.caseId, state.deid);
+    if (!d.detail.phases.some(p => p.id === d.phaseId)) d.phaseId = (d.detail.phases[0] || {}).id;
+    renderDrawer();
+  } catch (err) {
+    $('drawerBody').innerHTML = `<div class="alert alert-error text-sm">${esc(err.message)}</div>`;
+  }
+}
+
+function closeDrawer() {
+  state.drawer.open = false;
+  $('drawer').classList.replace('translate-x-0', 'translate-x-full');
+  $('drawer').setAttribute('aria-hidden', 'true');
+  $('drawerOverlay').classList.add('hidden');
+}
+
+function renderDrawer() {
+  const { detail, phaseId } = state.drawer;
+  const c = detail.case;
+  const p = detail.phases.find(x => x.id === phaseId) || detail.phases[0];
+
+  $('drawerHead').innerHTML = `<div class="flex items-center gap-2 text-xs text-slate-500"><span class="font-mono">${esc(c.id)}</span>${statusBadge(c.status)}
+      ${c.report8h === '是' ? '<span class="badge badge-sm badge-error badge-soft">8 小時通報</span>' : ''}</div>
+    <div class="mt-1 text-lg font-bold text-slate-900">${esc(c.name)}${c.empNo ? `<span class="ml-2 text-sm font-normal text-slate-400">${esc(c.empNo)}</span>` : ''}</div>
+    <div class="text-sm text-slate-500">${esc(c.dept)}</div>`;
+
+  const health = detail.healthMasked
+    ? `<div class="col-span-2 flex items-center gap-2 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2"><i data-lucide="shield-check"></i>傷害部位、嚴重程度等健康資訊僅限職業護理師檢視</div>`
+    : `<div><div class="text-slate-400 text-xs">傷害部位</div><div>${esc(c.injuryPart || '—')}</div></div>
+       <div><div class="text-slate-400 text-xs">嚴重程度</div><div>${esc(c.severity || '—')}</div></div>`;
+
+  const caseInfo = `<section class="grid grid-cols-2 gap-3 text-sm bg-amber-50/50 border border-amber-100 rounded-xl p-4">
+      <div><div class="text-slate-400 text-xs">事故日期</div><div>${esc(c.accidentDate || '—')}</div></div>
+      <div><div class="text-slate-400 text-xs">災害類型</div><div>${esc(c.injuryType || '—')}</div></div>
+      ${health}
+      <div><div class="text-slate-400 text-xs">負責護理師</div><div>${esc(c.nurseName)}</div></div>
+      <div><div class="text-slate-400 text-xs">負責管理員</div><div>${esc(c.oshName)}</div></div>
+      <div><div class="text-slate-400 text-xs">復工日期</div><div>${esc(c.returnDate || '—')}${c.returnDays !== null ? `<span class="text-xs text-slate-400 ml-1">（${c.returnDays} 天）</span>` : ''}</div></div>
+      <div><div class="text-slate-400 text-xs">結案日期</div><div>${esc(c.closedDate || '—')}</div></div>
+    </section>`;
+
+  const phaseList = `<section>
+      <h4 class="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-2"><i data-lucide="list-checks" class="text-amber-500"></i>處理階段</h4>
+      <div class="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+      ${detail.phases.map(x => `<button type="button" data-phase="${esc(x.id)}" class="w-full text-left px-3 py-2 flex items-center gap-2 text-sm hover:bg-amber-50 ${x.id === p.id ? 'bg-amber-50' : ''}">
+          <span class="legend-dot" style="background:${(CATEGORY_STYLE[x.category] || {}).color || '#94a3b8'}"></span>
+          <span class="flex-1 min-w-0 truncate ${x.id === p.id ? 'font-semibold text-slate-900' : ''}">${esc(x.phaseName)}</span>
+          ${x.overdueDays > 0 ? `<span class="text-xs text-red-600 font-semibold">逾期${x.overdueDays}天</span>` : ''}
+          <span class="text-xs text-slate-400 w-24 text-right">${esc((x.end || '').slice(5) || '—')}</span>
+          <span class="text-xs w-10 text-right ${x.done ? 'text-emerald-600 font-semibold' : 'text-slate-500'}">${x.progress}%</span>
+        </button>`).join('')}
+      </div></section>`;
+
+  const dis = p.canEdit ? '' : 'disabled';
+  const noteField = p.noteMasked
+    ? `<textarea class="textarea textarea-sm w-full" rows="2" disabled placeholder="（健康資訊已遮蔽）"></textarea>`
+    : `<textarea id="eNote" class="textarea textarea-sm w-full" rows="3" maxlength="1000" ${dis}>${esc(p.note || '')}</textarea>`;
+  const editor = `<section class="border border-slate-200 rounded-xl p-4 space-y-3">
+      <div class="flex items-start gap-2">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">${catBadge(p.category)}<span class="font-semibold text-slate-900">${esc(p.phaseName)}</span></div>
+          <div class="mt-1 flex items-center gap-2 text-xs text-slate-500">${avatar(p.ownerName, 20)}${esc(p.ownerName)}・${esc(p.role || '')}</div>
+        </div>
+        ${p.overdueDays > 0 ? `<span class="badge badge-error text-white">逾期 ${p.overdueDays} 天</span>` : ''}
+      </div>
+      ${p.canEdit ? '' : `<div class="alert alert-soft text-xs py-2"><i data-lucide="lock"></i>您的角色（${esc(state.user.role)}）無權編輯「${esc(p.category)}」類階段，僅供檢視。</div>`}
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">計畫開始</span><input id="eStart" type="date" class="input input-sm w-full" value="${esc(p.start)}" ${dis}></label>
+        <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">計畫結束</span><input id="eEnd" type="date" class="input input-sm w-full" value="${esc(p.end)}" ${dis}></label>
+      </div>
+      <div>
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1"><span>完成率</span><span><input id="eProgNum" type="number" min="0" max="100" class="input input-xs w-16 text-right" value="${p.progress}" ${dis}> %</span></div>
+        <input id="eProg" type="range" min="0" max="100" step="5" value="${p.progress}" class="range range-xs range-primary w-full" ${dis}>
+      </div>
+      <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">實際完成日 <span class="text-slate-400">（填寫後完成率自動設為 100%）</span></span>
+        <input id="eActual" type="date" class="input input-sm w-full" value="${esc(p.actual)}" ${dis}></label>
+      <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">備註</span>${noteField}</label>
+      ${p.canEdit ? `<div class="flex justify-end gap-2"><button id="btnSavePhase" class="btn btn-sm btn-primary"><i data-lucide="save"></i>儲存變更</button></div>` : ''}
+    </section>`;
+
+  const care = detail.careRecords;
+  const careForm = detail.canAddCare ? `<form id="careForm" class="grid grid-cols-2 gap-2 bg-amber-50/50 border border-amber-100 rounded-xl p-3">
+      <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">日期</span><input name="date" type="date" class="input input-sm w-full" value="${todayStr()}" required></label>
+      <label class="flex flex-col gap-1"><span class="text-xs text-slate-500">方式</span><select name="method" class="select select-sm w-full">
+        ${state.data.options.careMethods.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
+      <label class="col-span-2 flex flex-col gap-1"><span class="text-xs text-slate-500">內容摘要</span><textarea name="summary" rows="2" maxlength="2000" class="textarea textarea-sm w-full" required></textarea></label>
+      <div class="col-span-2 flex justify-end"><button class="btn btn-sm btn-secondary" type="submit"><i data-lucide="plus"></i>新增關懷紀錄</button></div>
+    </form>` : '';
+  const careList = `<section class="space-y-2">
+      <h4 class="text-sm font-semibold text-slate-900 flex items-center gap-2"><i data-lucide="message-circle-heart" class="text-amber-500"></i>關懷紀錄（${care.length}）</h4>
+      ${careForm}
+      ${care.length ? care.map(r => `<div class="border border-slate-200 rounded-xl p-3 text-sm">
+          <div class="flex items-center gap-2 text-xs text-slate-500"><span class="font-medium text-slate-700">${esc(r.date)}</span>
+            <span class="badge badge-xs badge-outline">${esc(r.method)}</span><span class="ml-auto">${esc(r.by)}</span></div>
+          <div class="mt-1 ${r.summary === null ? 'text-slate-400 italic' : 'whitespace-pre-wrap'}">${r.summary === null ? '（健康資訊已遮蔽）' : esc(r.summary)}</div>
+        </div>`).join('') : '<p class="text-xs text-slate-400">尚無關懷紀錄</p>'}
+    </section>`;
+
+  $('drawerBody').innerHTML = caseInfo + editor + phaseList + careList;
+  icons();
+
+  // 事件綁定
+  $('drawerBody').querySelectorAll('[data-phase]').forEach(b => b.addEventListener('click', () => {
+    state.drawer.phaseId = b.dataset.phase; renderDrawer();
+  }));
+  if (p.canEdit) {
+    const range = $('eProg'), num = $('eProgNum');
+    range.addEventListener('input', () => { num.value = range.value; });
+    num.addEventListener('input', () => { range.value = num.value; });
+    $('eActual').addEventListener('change', () => { if ($('eActual').value) { num.value = 100; range.value = 100; } });
+    $('btnSavePhase').addEventListener('click', () => savePhase(p));
+  }
+  const cf = $('careForm');
+  if (cf) cf.addEventListener('submit', e => { e.preventDefault(); saveCare(cf); });
+}
+
+async function savePhase(p) {
+  const start = $('eStart').value, end = $('eEnd').value;
+  if (!start || !end) return toast('請填寫計畫開始與結束日期', 'warning');
+  if (end < start) return toast('計畫結束日不可早於開始日', 'warning');
+  const progress = Math.max(0, Math.min(100, Number($('eProgNum').value) || 0));
+  const actual = $('eActual').value;
+  const note = p.noteMasked ? null : $('eNote').value;
+  const btn = $('btnSavePhase');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading loading-spinner loading-xs"></span>儲存中';
+  try {
+    // 實際完成日：有值傳日期；原本有值但被清空傳 ''；未變動傳 null
+    const actualArg = actual ? actual : (p.actual ? '' : null);
+    const res = await run('updatePhase', p.id, start, end, progress, note, actualArg);
+    toast(res.message, res.updated ? 'success' : 'info');
+    await loadData({ quiet: true });
+    await refreshDrawer();
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '儲存變更';
+  }
+}
+
+async function saveCare(form) {
+  const fd = new FormData(form);
+  const rec = { date: fd.get('date'), method: fd.get('method'), summary: String(fd.get('summary') || '').trim() };
+  if (!rec.summary) return toast('請填寫內容摘要', 'warning');
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    const res = await run('addCareRecord', state.drawer.caseId, rec);
+    toast(res.message, 'success');
+    await refreshDrawer();
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false;
+  }
+}
+
+/* ---------------- 新增案件 ---------------- */
+function openCreate() {
+  const o = state.data.options;
+  const f = $('createForm');
+  f.reset();
+  f.accidentDate.value = todayStr();
+  f.accidentDate.max = todayStr();
+  $('deptList').innerHTML = o.depts.map(d => `<option value="${esc(d)}">`).join('');
+  $('typeList').innerHTML = o.injuryTypes.map(d => `<option value="${esc(d)}">`).join('');
+  const opt = (list, mine) => list.map(u => `<option value="${esc(u.email)}"${u.email === mine ? ' selected' : ''}>${esc(u.name)}</option>`).join('');
+  f.nurseEmail.innerHTML = opt(o.nurses, state.user.email) || '<option value="">（權限表中沒有職業護理師）</option>';
+  f.oshEmail.innerHTML = opt(o.oshs, state.user.email) || '<option value="">（權限表中沒有職安管理員）</option>';
+  f.querySelectorAll('.health-only').forEach(el => el.classList.toggle('hidden', !state.user.canSeeHealth));
+  $('createModal').showModal();
+}
+
+async function submitCreate() {
+  const f = $('createForm');
+  if (!f.reportValidity()) return;
+  const data = Object.fromEntries(new FormData(f).entries());
+  const btn = $('btnSubmitCreate');
+  btn.disabled = true;
+  try {
+    const res = await run('createCase', data);
+    $('createModal').close();
+    toast(res.message, 'success');
+    await loadData({ quiet: true });
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------------- 事件綁定 ---------------- */
+function bindEvents() {
+  const onFilter = () => {
+    state.filters.dept = $('fDept').value;
+    state.filters.status = $('fStatus').value;
+    state.filters.owner = $('fOwner').value;
+    state.filters.overdueOnly = $('fOverdue').checked;
+    loadData();
+  };
+  ['fDept', 'fStatus', 'fOwner', 'fOverdue'].forEach(id => $(id).addEventListener('change', onFilter));
+  $('btnClear').addEventListener('click', () => {
+    state.filters = { dept: '', status: '', owner: '', overdueOnly: false };
+    loadData();
+  });
+  $('summary').addEventListener('click', e => {
+    if (e.target.closest('[data-card="overduePhases"]')) { state.filters.overdueOnly = !state.filters.overdueOnly; loadData(); }
+  });
+
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    state.viewMode = b.dataset.view;
+    storageSet(VIEW_KEY, state.viewMode);
+    document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('btn-primary', x === b));
+    state.firstRender = true;
+    if (state.gantt) state.gantt.change_view_mode(state.viewMode);
+  }));
+
+  $('deidToggle').addEventListener('change', async e => {
+    state.deid = e.target.checked;
+    await loadData();
+    if (state.drawer.open) await refreshDrawer();
+  });
+  $('btnRefresh').addEventListener('click', () => loadData());
+  $('btnCreate').addEventListener('click', openCreate);
+  $('btnSubmitCreate').addEventListener('click', submitCreate);
+  $('btnCancelCreate').addEventListener('click', () => $('createModal').close());
+  $('btnCloseDrawer').addEventListener('click', closeDrawer);
+  $('drawerOverlay').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.drawer.open) closeDrawer(); });
+
+  const ganttEl = $('gantt');
+  // 唯讀階段：在捕獲階段攔截 mousedown，讓 Frappe Gantt 無法開始拖曳（仍可懸浮與點擊）
+  ganttEl.addEventListener('mousedown', e => {
+    if (e.target.closest('.bar-wrapper.is-readonly')) e.stopPropagation();
+  }, true);
+  // Frappe Gantt 0.6.1 的 on_click 只在雙擊時觸發，這裡改為單擊開啟 Drawer
+  ganttEl.addEventListener('click', e => {
+    const w = e.target.closest('.bar-wrapper');
+    if (!w || Date.now() - state.lastDragAt < 600) return;
+    openDrawer(w.getAttribute('data-id'));
+  });
+}
+
+/* ---------------- 啟動 ---------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  icons();
+  bindEvents();
+  loadData();
+});
+</script>
+</body>
+</html>
